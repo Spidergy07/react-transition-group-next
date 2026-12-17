@@ -1,3 +1,23 @@
+# 4.5.0 (react-transition-group-next)
+
+First release of the maintained fork. Based on react-transition-group 4.4.5.
+
+### Bug Fixes
+
+* `Transition`, `CSSTransition`, `SwitchTransition`, `TransitionGroup` and `ReplaceTransition` work on React 19 without `nodeRef` ([reactjs/react-transition-group#918](https://github.com/reactjs/react-transition-group/issues/918)). The DOM node comes from a ref merged into the child's own ref (object or callback, including React 19 ref cleanup functions). On React 16.8 to 18, DOM element children use the same ref; other children keep using `findDOMNode`, unchanged.
+* Children whose node can't be found on React 19 (class components, components that don't pass `ref` down) no longer crash. A development warning explains how to fix it, and the callbacks receive `null`.
+
+### Features
+
+* Bundled TypeScript declarations, ported from `@types/react-transition-group` 4.4.12, plus `ReplaceTransition` and `TransitionGroupContext`.
+* `exports` map covering the root, every component subpath, `cjs/*`, `esm/*` and `dist/*`.
+
+### Chores
+
+* Tests run on Jest 30 with jsdom and Testing Library, on React 18.3 and 19.3, and also against the built CommonJS output.
+* Build with Babel 7 and Rollup 4. The package no longer depends on `@babel/runtime` directly.
+* Removed the docs site, Storybook and ESLint setup inherited from upstream; documentation stays at https://reactcommunity.org/react-transition-group/.
+
 ## [4.4.5](https://github.com/reactjs/react-transition-group/compare/v4.4.4...v4.4.5) (2022-08-01)
 
 
