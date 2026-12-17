@@ -1,7 +1,6 @@
 import React from 'react';
-import ReactDOM from 'react-dom';
 
-import { render, waitFor } from './utils';
+import { act, render, waitFor } from './utils';
 
 import Transition, {
   UNMOUNTED,
@@ -39,7 +38,7 @@ describe('Transition', () => {
         }}
       >
         {(status) => <div ref={nodeRef}>status: {status}</div>}
-      </Transition>
+      </Transition>,
     );
 
     expect(nodeRef.current.textContent).toEqual(`status: ${ENTERED}`);
@@ -57,7 +56,7 @@ describe('Transition', () => {
         }}
       >
         <div ref={nodeRef} />
-      </Transition>
+      </Transition>,
     );
 
     render(
@@ -69,7 +68,7 @@ describe('Transition', () => {
         onEnter={() => done()}
       >
         <div ref={nodeRef} />
-      </Transition>
+      </Transition>,
     );
   });
 
@@ -105,7 +104,7 @@ describe('Transition', () => {
         onExited={() => {}}
       >
         <Child nodeRef={nodeRef} />
-      </Transition>
+      </Transition>,
     );
 
     expect(nodeRef.current.textContent).toBe('foo: foo, bar: bar');
@@ -126,7 +125,7 @@ describe('Transition', () => {
         }}
       >
         <div ref={nodeRef} />
-      </Transition>
+      </Transition>,
     );
 
     setProps({ in: true });
@@ -157,7 +156,7 @@ describe('Transition', () => {
         }}
       >
         <div ref={nodeRef} />
-      </Transition>
+      </Transition>,
     );
 
     setProps({ in: true });
@@ -167,131 +166,115 @@ describe('Transition', () => {
     });
   });
 
-  it('should mount/unmount immediately if not have enter/exit timeout', async () => {
-    const nodeRef = React.createRef();
-    let done = false;
-    const { setProps } = render(
-      <Transition nodeRef={nodeRef} in={true} timeout={{}}>
-        {(status) => <div ref={nodeRef}>status: {status}</div>}
-      </Transition>
-    );
+  // The upstream version of this test raced a real 10ms timer, which is flaky
+  // when the machine is busy. Fake timers check the same thing exactly.
+  it('should mount/unmount immediately if not have enter/exit timeout', () => {
+    jest.useFakeTimers();
+    try {
+      const nodeRef = React.createRef();
+      let exitedAt = null;
+      let elapsed = 0;
+      const { setProps } = render(
+        <Transition nodeRef={nodeRef} in={true} timeout={{}}>
+          {(status) => <div ref={nodeRef}>status: {status}</div>}
+        </Transition>,
+      );
 
-    expect(nodeRef.current.textContent).toEqual(`status: ${ENTERED}`);
-    let calledAfterTimeout = false;
-    setTimeout(() => {
-      calledAfterTimeout = true;
-    }, 10);
-    setProps({
-      in: false,
-      onExited() {
-        expect(nodeRef.current.textContent).toEqual(`status: ${EXITED}`);
-        if (calledAfterTimeout) {
-          throw new Error('wrong timeout');
-        }
-        done = true;
-      },
-    });
-
-    await waitFor(() => {
-      expect(done).toEqual(true);
-    });
+      expect(nodeRef.current.textContent).toEqual(`status: ${ENTERED}`);
+      setProps({
+        in: false,
+        onExited() {
+          expect(nodeRef.current.textContent).toEqual(`status: ${EXITED}`);
+          exitedAt = elapsed;
+        },
+      });
+      while (exitedAt === null && elapsed < 10) {
+        act(() => {
+          jest.advanceTimersByTime(1);
+        });
+        elapsed += 1;
+      }
+      expect(exitedAt).not.toBeNull();
+      expect(exitedAt).toBeLessThan(10);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 
-  it('should use `React.findDOMNode` when `nodeRef` is not provided', () => {
-    const consoleSpy = jest.spyOn(console, 'error').mockImplementation();
-    const findDOMNodeSpy = jest.spyOn(ReactDOM, 'findDOMNode');
-
+  // React 19 removed ReactDOM.findDOMNode. Without `nodeRef` the node now
+  // comes from a ref attached to the child. In StrictMode, React 18 logs an
+  // error whenever findDOMNode is called, and the test setup fails any test
+  // that logs, so these also prove findDOMNode is not used.
+  it('should find the DOM node when `nodeRef` is not provided', () => {
+    const nodes = [];
     render(
-      <Transition in appear timeout={0}>
-        <div />
-      </Transition>
+      <React.StrictMode>
+        <Transition in appear timeout={0} onEnter={(node) => nodes.push(node)}>
+          <div id="target" />
+        </Transition>
+      </React.StrictMode>,
     );
 
-    expect(findDOMNodeSpy).toHaveBeenCalled();
-    findDOMNodeSpy.mockRestore();
-    consoleSpy.mockRestore();
+    expect(nodes.length).toBeGreaterThan(0);
+    nodes.forEach((node) => expect(node.id).toEqual('target'));
   });
 
   it('should not use `React.findDOMNode` when `nodeRef` is provided', () => {
-    const findDOMNodeSpy = jest.spyOn(ReactDOM, 'findDOMNode');
-
+    const Inner = React.forwardRef((props, ref) => <div ref={ref} />);
     const nodeRef = React.createRef();
+    const onEnter = jest.fn();
     render(
-      <Transition nodeRef={nodeRef} in appear timeout={0}>
-        <div ref={nodeRef} />
-      </Transition>
+      <React.StrictMode>
+        <Transition nodeRef={nodeRef} in appear timeout={0} onEnter={onEnter}>
+          <Inner ref={nodeRef} />
+        </Transition>
+      </React.StrictMode>,
     );
 
-    expect(findDOMNodeSpy).not.toHaveBeenCalled();
-    findDOMNodeSpy.mockRestore();
+    expect(onEnter.mock.calls[0][0]).toBe(true);
+    expect(nodeRef.current.tagName).toEqual('DIV');
   });
 
+  // Upstream raced real timers here (flaky under load); fake timers check the
+  // same timeouts exactly.
   describe('appearing timeout', () => {
-    it('should use enter timeout if appear not set', async () => {
-      let calledBeforeEntered = false;
-      let done = false;
-      setTimeout(() => {
-        calledBeforeEntered = true;
-      }, 10);
-      const nodeRef = React.createRef();
-      const { setProps } = render(
-        <Transition
-          nodeRef={nodeRef}
-          in={true}
-          timeout={{ enter: 20, exit: 10 }}
-          appear
-        >
-          <div ref={nodeRef} />
-        </Transition>
-      );
+    function enteredAfter(timeout) {
+      jest.useFakeTimers();
+      try {
+        const nodeRef = React.createRef();
+        let entered = false;
+        render(
+          <Transition
+            nodeRef={nodeRef}
+            in={true}
+            timeout={timeout}
+            appear
+            onEntered={() => {
+              entered = true;
+            }}
+          >
+            <div ref={nodeRef} />
+          </Transition>,
+        );
+        let elapsed = 0;
+        while (!entered && elapsed < 100) {
+          act(() => {
+            jest.advanceTimersByTime(1);
+          });
+          elapsed += 1;
+        }
+        return elapsed;
+      } finally {
+        jest.useRealTimers();
+      }
+    }
 
-      setProps({
-        onEntered() {
-          if (calledBeforeEntered) {
-            done = true;
-          } else {
-            throw new Error('wrong timeout');
-          }
-        },
-      });
-
-      await waitFor(() => {
-        expect(done).toEqual(true);
-      });
+    it('should use enter timeout if appear not set', () => {
+      expect(enteredAfter({ enter: 20, exit: 10 })).toBe(20);
     });
 
-    it('should use appear timeout if appear is set', async () => {
-      let done = false;
-      const nodeRef = React.createRef();
-      const { setProps } = render(
-        <Transition
-          nodeRef={nodeRef}
-          in={true}
-          timeout={{ enter: 20, exit: 10, appear: 5 }}
-          appear
-        >
-          <div ref={nodeRef} />
-        </Transition>
-      );
-
-      let isCausedLate = false;
-      setTimeout(() => {
-        isCausedLate = true;
-      }, 15);
-
-      setProps({
-        onEntered() {
-          if (isCausedLate) {
-            throw new Error('wrong timeout');
-          } else {
-            done = true;
-          }
-        },
-      });
-
-      await waitFor(() => {
-        expect(done).toEqual(true);
-      });
+    it('should use appear timeout if appear is set', () => {
+      expect(enteredAfter({ enter: 20, exit: 10, appear: 5 })).toBe(5);
     });
   });
 
@@ -305,7 +288,7 @@ describe('Transition', () => {
       const { setProps } = render(
         <Transition nodeRef={nodeRef} timeout={10}>
           {(status) => <div ref={nodeRef}>status: {status}</div>}
-        </Transition>
+        </Transition>,
       );
 
       expect(nodeRef.current.textContent).toEqual(`status: ${EXITED}`);
@@ -336,7 +319,7 @@ describe('Transition', () => {
       const { setProps } = render(
         <Transition nodeRef={nodeRef} timeout={10}>
           {(status) => <div ref={nodeRef}>status: {status}</div>}
-        </Transition>
+        </Transition>,
       );
 
       expect(nodeRef.current.textContent).toEqual(`status: ${EXITED}`);
@@ -375,7 +358,7 @@ describe('Transition', () => {
       const { setProps } = render(
         <Transition nodeRef={nodeRef} in timeout={10}>
           {(status) => <div ref={nodeRef}>status: {status}</div>}
-        </Transition>
+        </Transition>,
       );
 
       expect(nodeRef.current.textContent).toEqual(`status: ${ENTERED}`);
@@ -407,7 +390,7 @@ describe('Transition', () => {
       const { setProps } = render(
         <Transition nodeRef={nodeRef} in timeout={10}>
           {(status) => <div ref={nodeRef}>status: {status}</div>}
-        </Transition>
+        </Transition>,
       );
 
       expect(nodeRef.current.textContent).toEqual(`status: ${ENTERED}`);
@@ -475,7 +458,7 @@ describe('Transition', () => {
             expect(container.textContent).toEqual(`status: ${EXITED}`);
             done();
           }}
-        />
+        />,
       );
 
       expect(container.textContent).toEqual('');
@@ -495,7 +478,7 @@ describe('Transition', () => {
           onExited={() => {
             exited = true;
           }}
-        />
+        />,
       );
 
       expect(container.textContent).toEqual('');
@@ -557,7 +540,7 @@ describe('Transition', () => {
 
             done = true;
           }}
-        />
+        />,
       );
 
       expect(instanceRef.current.getStatus()).toEqual(UNMOUNTED);
@@ -582,7 +565,7 @@ describe('Transition', () => {
               exited = true;
             });
           }}
-        />
+        />,
       );
 
       expect(instanceRef.current.getStatus()).toEqual(ENTERED);

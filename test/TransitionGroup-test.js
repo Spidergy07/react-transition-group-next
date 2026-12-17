@@ -49,7 +49,7 @@ describe('TransitionGroup', () => {
     render(
       <TransitionGroup component={FirstChild}>
         <Child />
-      </TransitionGroup>
+      </TransitionGroup>,
     );
   });
 
@@ -65,7 +65,7 @@ describe('TransitionGroup', () => {
     render(
       <TransitionGroup>
         <Child ref={ref} />
-      </TransitionGroup>
+      </TransitionGroup>,
     );
 
     expect(ref).toHaveBeenCalled();
@@ -96,7 +96,7 @@ describe('TransitionGroup', () => {
       // React 18 StrictEffects will call `componentDidMount` twice causing two `onEnter` calls.
       React.useTransition !== undefined
         ? ['appear', 'appear', 'appearing', 'appeared']
-        : ['appear', 'appearing', 'appeared']
+        : ['appear', 'appearing', 'appeared'],
     );
 
     log = [];
@@ -108,7 +108,7 @@ describe('TransitionGroup', () => {
       // React 18 StrictEffects will call `componentDidMount` twice causing two `onEnter` calls.
       React.useTransition !== undefined
         ? ['enter', 'enter', 'entering', 'entered']
-        : ['enter', 'entering', 'entered']
+        : ['enter', 'entering', 'entered'],
     );
 
     log = [];

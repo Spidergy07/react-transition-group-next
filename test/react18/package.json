@@ -1,0 +1,10 @@
+{
+  "name": "react-transition-group-next-react18-fixture",
+  "private": true,
+  "description": "React 18.3 copies used by `npm run test:react18` and the React 18 type check.",
+  "dependencies": {
+    "@types/react": "18.3.33",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  }
+}

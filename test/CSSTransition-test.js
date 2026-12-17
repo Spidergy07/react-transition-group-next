@@ -15,16 +15,16 @@ describe('CSSTransition', () => {
         classNames="test"
         onEnter={() => {
           expect(nodeRef.current.classList.contains('test-class')).toEqual(
-            true
+            true,
           );
           expect(nodeRef.current.classList.contains('test-entering')).toEqual(
-            false
+            false,
           );
           done();
         }}
       >
         <div ref={nodeRef} />
-      </CSSTransition>
+      </CSSTransition>,
     );
 
     expect(nodeRef.current.classList.contains('test-class')).toEqual(false);
@@ -43,7 +43,7 @@ describe('CSSTransition', () => {
       const { setProps } = render(
         <CSSTransition nodeRef={nodeRef} timeout={10} classNames="test">
           <div ref={nodeRef} />
-        </CSSTransition>
+        </CSSTransition>,
       );
 
       setProps({
@@ -57,7 +57,7 @@ describe('CSSTransition', () => {
         onEntering() {
           count++;
           expect(nodeRef.current.className).toEqual(
-            'test-enter test-enter-active'
+            'test-enter test-enter-active',
           );
         },
 
@@ -87,7 +87,7 @@ describe('CSSTransition', () => {
           }}
         >
           <div ref={nodeRef} />
-        </CSSTransition>
+        </CSSTransition>,
       );
 
       setProps({
@@ -101,7 +101,7 @@ describe('CSSTransition', () => {
         onEntering() {
           count++;
           expect(nodeRef.current.className).toEqual(
-            'custom custom-super-active'
+            'custom custom-super-active',
           );
         },
 
@@ -136,18 +136,18 @@ describe('CSSTransition', () => {
             count++;
             expect(isAppearing).toEqual(true);
             expect(nodeRef.current.className).toEqual(
-              'appear-test-appear appear-test-appear-active'
+              'appear-test-appear appear-test-appear-active',
             );
           }}
           onEntered={(isAppearing) => {
             expect(isAppearing).toEqual(true);
             expect(nodeRef.current.className).toEqual(
-              'appear-test-appear-done appear-test-enter-done'
+              'appear-test-appear-done appear-test-enter-done',
             );
           }}
         >
           <div ref={nodeRef} />
-        </CSSTransition>
+        </CSSTransition>,
       );
 
       await waitFor(() => {
@@ -171,7 +171,7 @@ describe('CSSTransition', () => {
           }}
         >
           <div ref={nodeRef} />
-        </CSSTransition>
+        </CSSTransition>,
       );
 
       await waitFor(() => {
@@ -224,7 +224,7 @@ describe('CSSTransition', () => {
           }}
         >
           <div ref={nodeRef} />
-        </CSSTransition>
+        </CSSTransition>,
       );
 
       await waitFor(() => {
@@ -243,7 +243,7 @@ describe('CSSTransition', () => {
           appear={true}
         >
           <div ref={nodeRef} />
-        </CSSTransition>
+        </CSSTransition>,
       ).setProps({
         in: true,
 
@@ -257,14 +257,14 @@ describe('CSSTransition', () => {
           count++;
           expect(isAppearing).toEqual(false);
           expect(nodeRef.current.className).toEqual(
-            'not-appear-test-enter not-appear-test-enter-active'
+            'not-appear-test-enter not-appear-test-enter-active',
           );
         },
 
         onEntered(isAppearing) {
           expect(isAppearing).toEqual(false);
           expect(nodeRef.current.className).toEqual(
-            'not-appear-test-enter-done'
+            'not-appear-test-enter-done',
           );
         },
       });
@@ -294,7 +294,7 @@ describe('CSSTransition', () => {
           }}
         >
           <div ref={nodeRef} />
-        </CSSTransition>
+        </CSSTransition>,
       );
     });
   });
@@ -306,7 +306,7 @@ describe('CSSTransition', () => {
       const { setProps } = render(
         <CSSTransition in nodeRef={nodeRef} timeout={10} classNames="test">
           <div ref={nodeRef} />
-        </CSSTransition>
+        </CSSTransition>,
       );
 
       setProps({
@@ -320,7 +320,7 @@ describe('CSSTransition', () => {
         onExiting() {
           count++;
           expect(nodeRef.current.className).toEqual(
-            'test-exit test-exit-active'
+            'test-exit test-exit-active',
           );
         },
 
@@ -349,7 +349,7 @@ describe('CSSTransition', () => {
           }}
         >
           <div ref={nodeRef} />
-        </CSSTransition>
+        </CSSTransition>,
       );
 
       setProps({
@@ -363,7 +363,7 @@ describe('CSSTransition', () => {
         onExiting() {
           count++;
           expect(nodeRef.current.className).toEqual(
-            'custom custom-super-active'
+            'custom custom-super-active',
           );
         },
 
@@ -384,7 +384,7 @@ describe('CSSTransition', () => {
       const { setProps } = render(
         <CSSTransition in nodeRef={nodeRef} timeout={10}>
           <div ref={nodeRef} />
-        </CSSTransition>
+        </CSSTransition>,
       );
 
       setProps({
@@ -446,7 +446,7 @@ describe('CSSTransition', () => {
       };
 
       const { setProps } = render(
-        <Test direction="down" text="foo" nodeRef={nodeRef.foo} />
+        <Test direction="down" text="foo" nodeRef={nodeRef.foo} />,
       );
 
       setProps({
@@ -461,7 +461,7 @@ describe('CSSTransition', () => {
         onEntering() {
           count++;
           expect(nodeRef.bar.current.className).toEqual(
-            'up-enter up-enter-active'
+            'up-enter up-enter-active',
           );
         },
       });
@@ -478,7 +478,7 @@ describe('CSSTransition', () => {
         onEntering() {
           count++;
           expect(nodeRef.foo.current.className).toEqual(
-            'down-enter down-enter-active'
+            'down-enter down-enter-active',
           );
         },
         onEntered() {

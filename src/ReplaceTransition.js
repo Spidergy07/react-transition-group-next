@@ -1,7 +1,7 @@
 import PropTypes from 'prop-types';
 import React from 'react';
-import ReactDOM from 'react-dom';
 import TransitionGroup from './TransitionGroup';
+import { findDOMNode } from './utils/childNode';
 
 /**
  * The `<ReplaceTransition>` component is a specialized `Transition` component
@@ -29,9 +29,15 @@ class ReplaceTransition extends React.Component {
 
     if (child.props[handler]) child.props[handler](...originalArgs);
     if (this.props[handler]) {
+      // React <= 18: same node as 4.4.5 (the first DOM node rendered by this
+      // component, which is the TransitionGroup wrapper unless
+      // `component={null}`). React 19 has no findDOMNode, so we pass the node
+      // of the transitioning child, which the child Transition resolved.
       const maybeNode = child.props.nodeRef
         ? undefined
-        : ReactDOM.findDOMNode(this);
+        : findDOMNode
+          ? findDOMNode(this)
+          : originalArgs[0];
 
       this.props[handler](maybeNode);
     }
@@ -73,7 +79,7 @@ ReplaceTransition.propTypes = {
   children(props, propName) {
     if (React.Children.count(props[propName]) !== 2)
       return new Error(
-        `"${propName}" must be exactly two transition components.`
+        `"${propName}" must be exactly two transition components.`,
       );
 
     return null;

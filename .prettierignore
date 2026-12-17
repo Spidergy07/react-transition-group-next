@@ -1,5 +1,16 @@
-**/node_modules
-www/.cache/
-www/public/
-lib
+# build output
+cjs
+esm
+dist
+CSSTransition
+ReplaceTransition
+SwitchTransition
+Transition
+TransitionGroup
+TransitionGroupContext
+config
+coverage
+
+test/react18/node_modules
+package-lock.json
 *.md

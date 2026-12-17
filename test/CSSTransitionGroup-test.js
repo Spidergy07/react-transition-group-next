@@ -2,7 +2,6 @@ import hasClass from 'dom-helpers/hasClass';
 import CSSTransition from '../src/CSSTransition';
 
 let React;
-let ReactDOM;
 let TransitionGroup;
 let act;
 let render;
@@ -23,11 +22,10 @@ describe('CSSTransitionGroup', () => {
   }
 
   beforeEach(() => {
-    jest.resetModuleRegistry();
+    jest.resetModules();
     jest.useFakeTimers();
 
     React = require('react');
-    ReactDOM = require('react-dom');
     const testUtils = require('./utils');
     act = testUtils.act;
     const baseRender = testUtils.render;
@@ -51,7 +49,7 @@ describe('CSSTransitionGroup', () => {
       <TransitionGroup enter={false}>
         <YoloTransition key="one" id="one" />
       </TransitionGroup>,
-      container
+      container,
     );
 
     const transitionGroupDiv = container.childNodes[0];
@@ -62,7 +60,7 @@ describe('CSSTransitionGroup', () => {
       <TransitionGroup enter={false}>
         <YoloTransition key="two" id="two" />
       </TransitionGroup>,
-      container
+      container,
     );
 
     expect(transitionGroupDiv.childNodes.length).toBe(2);
@@ -86,7 +84,7 @@ describe('CSSTransitionGroup', () => {
       <TransitionGroup>
         <YoloTransition key="one" id="one" />
       </TransitionGroup>,
-      container
+      container,
     );
 
     const transitionGroupDiv = container.childNodes[0];
@@ -97,7 +95,7 @@ describe('CSSTransitionGroup', () => {
       <TransitionGroup>
         <YoloTransition key="two" id="two" />
       </TransitionGroup>,
-      container
+      container,
     );
 
     expect(transitionGroupDiv.childNodes.length).toBe(2);
@@ -110,7 +108,7 @@ describe('CSSTransitionGroup', () => {
       <TransitionGroup enter={false} leave={false}>
         <YoloTransition key="one" id="one" />
       </TransitionGroup>,
-      container
+      container,
     );
 
     const transitionGroupDiv = container.childNodes[0];
@@ -121,7 +119,7 @@ describe('CSSTransitionGroup', () => {
       <TransitionGroup enter={false} leave={false}>
         <YoloTransition key="two" id="two" />
       </TransitionGroup>,
-      container
+      container,
     );
 
     act(() => {
@@ -134,7 +132,7 @@ describe('CSSTransitionGroup', () => {
       <TransitionGroup enter={false} leave>
         <YoloTransition key="three" id="three" />
       </TransitionGroup>,
-      container
+      container,
     );
 
     expect(transitionGroupDiv.childNodes.length).toBe(2);
@@ -157,9 +155,18 @@ describe('CSSTransitionGroup', () => {
           <NullComponent />
         </CSSTransition>
       </TransitionGroup>,
-      container
+      container,
     );
     render(<TransitionGroup />, container);
+
+    // React 19 has no findDOMNode, so a child that renders nothing looks the
+    // same as one that drops its ref. We warn (once) instead of crashing.
+    if (React.version.startsWith('19')) {
+      const [warning] = takeConsoleCalls('warn');
+      expect(warning).toMatch(
+        /could not find the DOM node of its child <NullComponent>/,
+      );
+    }
   });
 
   it('should transition from one to null', () => {
@@ -167,7 +174,7 @@ describe('CSSTransitionGroup', () => {
       <TransitionGroup>
         <YoloTransition key="one" id="one" />
       </TransitionGroup>,
-      container
+      container,
     );
 
     const transitionGroupDiv = container.childNodes[0];
@@ -193,7 +200,7 @@ describe('CSSTransitionGroup', () => {
       <TransitionGroup>
         <YoloTransition key="one" id="one" />
       </TransitionGroup>,
-      container
+      container,
     );
 
     expect(transitionGroupDiv.childNodes.length).toBe(1);
@@ -208,14 +215,15 @@ describe('CSSTransitionGroup', () => {
     }
 
     render(<Component />, container);
-    render(
+    const { unmount } = render(
       <Component>
         <YoloTransition key="yolo" id="yolo" />
       </Component>,
-      container
+      container,
     );
 
-    ReactDOM.unmountComponentAtNode(container);
+    // ReactDOM.unmountComponentAtNode was removed in React 19.
+    unmount();
 
     // Testing that no exception is thrown here, as the timeout has been cleared.
     act(() => {
@@ -262,7 +270,7 @@ describe('CSSTransitionGroup', () => {
         return (
           <div>
             {React.Children.map(this.props.children, (child) =>
-              React.cloneElement(child, { className: extraClassNameProp })
+              React.cloneElement(child, { className: extraClassNameProp }),
             )}
           </div>
         );

@@ -1,11 +1,18 @@
 import PropTypes from 'prop-types';
 import React from 'react';
-import ReactDOM from 'react-dom';
 
 import config from './config';
 import { timeoutsShape } from './utils/PropTypes';
 import TransitionGroupContext from './TransitionGroupContext';
 import { forceReflow } from './utils/reflow';
+import {
+  canAttachRef,
+  createMergedRef,
+  findDOMNode,
+  getElementRef,
+  isDOMNode,
+  warnMissingNode,
+} from './utils/childNode';
 
 export const UNMOUNTED = 'unmounted';
 export const EXITED = 'exited';
@@ -224,7 +231,7 @@ class Transition extends React.Component {
         if (this.props.unmountOnExit || this.props.mountOnEnter) {
           const node = this.props.nodeRef
             ? this.props.nodeRef.current
-            : ReactDOM.findDOMNode(this);
+            : this.getNode();
           // https://github.com/reactjs/react-transition-group/pull/749
           // With unmountOnExit or mountOnEnter, the enter animation should happen at the transition between `exited` and `entering`.
           // To make the animation happen,  we have to separate each rendering and avoid being processed as batched.
@@ -244,7 +251,7 @@ class Transition extends React.Component {
     const appearing = this.context ? this.context.isMounting : mounting;
     const [maybeNode, maybeAppearing] = this.props.nodeRef
       ? [appearing]
-      : [ReactDOM.findDOMNode(this), appearing];
+      : [this.getNode(), appearing];
 
     const timeouts = this.getTimeouts();
     const enterTimeout = appearing ? timeouts.appear : timeouts.enter;
@@ -273,9 +280,7 @@ class Transition extends React.Component {
   performExit() {
     const { exit } = this.props;
     const timeouts = this.getTimeouts();
-    const maybeNode = this.props.nodeRef
-      ? undefined
-      : ReactDOM.findDOMNode(this);
+    const maybeNode = this.props.nodeRef ? undefined : this.getNode();
 
     // no exit animation skip right to EXITED
     if (!exit || config.disabled) {
@@ -336,7 +341,7 @@ class Transition extends React.Component {
     this.setNextCallback(handler);
     const node = this.props.nodeRef
       ? this.props.nodeRef.current
-      : ReactDOM.findDOMNode(this);
+      : this.getNode();
 
     const doesNotHaveTimeoutOrListener =
       timeout == null && !this.props.addEndListener;
@@ -355,6 +360,39 @@ class Transition extends React.Component {
     if (timeout != null) {
       setTimeout(this.nextCallback, timeout);
     }
+  }
+
+  /**
+   * The DOM node of the child when no `nodeRef` was given. Uses the ref we
+   * attach to the child, and falls back to `findDOMNode` on React <= 18 for
+   * children we don't attach a ref to (same as 4.4.5).
+   */
+  getNode() {
+    const value = this.childNode;
+    if (isDOMNode(value)) return value;
+    if (findDOMNode) return findDOMNode(this);
+    warnMissingNode('Transition', this.childType, value);
+    return null;
+  }
+
+  /**
+   * Clones the rendered child with a ref that records its DOM node and still
+   * forwards the node to the child's own ref. The merged ref is reused while
+   * the child's own ref stays the same, so callback refs are not called again
+   * on every render.
+   */
+  withNodeRef(child) {
+    if (this.props.nodeRef || !canAttachRef(child)) {
+      this.childType = React.isValidElement(child) ? child.type : undefined;
+      return child;
+    }
+    const ownRef = getElementRef(child);
+    if (!this.mergedRef || this.mergedRefOwner !== ownRef) {
+      this.mergedRefOwner = ownRef;
+      this.mergedRef = createMergedRef(this, ownRef);
+    }
+    this.childType = child.type;
+    return React.cloneElement(child, { ref: this.mergedRef });
   }
 
   render() {
@@ -388,9 +426,11 @@ class Transition extends React.Component {
     return (
       // allows for nested Transitions
       <TransitionGroupContext.Provider value={null}>
-        {typeof children === 'function'
-          ? children(status, childProps)
-          : React.cloneElement(React.Children.only(children), childProps)}
+        {this.withNodeRef(
+          typeof children === 'function'
+            ? children(status, childProps)
+            : React.cloneElement(React.Children.only(children), childProps),
+        )}
       </TransitionGroupContext.Provider>
     );
   }
@@ -401,9 +441,11 @@ Transition.propTypes = {
    * A React reference to the DOM element that needs to transition:
    * https://stackoverflow.com/a/51127130/4671932
    *
-   *   - This prop is optional, but recommended in order to avoid defaulting to
-   *      [`ReactDOM.findDOMNode`](https://reactjs.org/docs/react-dom.html#finddomnode),
-   *      which is deprecated in `StrictMode`
+   *   - This prop is optional. Without it, the node is found through a ref
+   *      attached to the child, which works on React 19 where
+   *      `ReactDOM.findDOMNode` no longer exists. Pass `nodeRef` when the
+   *      child is a component that does not pass its `ref` down to a DOM
+   *      element.
    *   - When `nodeRef` prop is used, `node` is not passed to callback functions
    *      (e.g. `onEnter`) because user already has direct access to the node.
    *   - When changing `key` prop of `Transition` in a `TransitionGroup` a new
@@ -421,7 +463,7 @@ Transition.propTypes = {
             return PropTypes.instanceOf(
               value && 'ownerDocument' in value
                 ? value.ownerDocument.defaultView.Element
-                : Element
+                : Element,
             )(propValue, key, componentName, location, propFullName, secret);
           },
   }),

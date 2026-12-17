@@ -56,7 +56,7 @@ class TransitionGroup extends React.Component {
 
   static getDerivedStateFromProps(
     nextProps,
-    { children: prevChildMapping, handleExited, firstRender }
+    { children: prevChildMapping, handleExited, firstRender },
   ) {
     return {
       children: firstRender

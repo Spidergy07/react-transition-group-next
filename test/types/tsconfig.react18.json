@@ -1,0 +1,10 @@
+{
+  // Same check against @types/react 18 (installed by `npm run setup:react18`).
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "paths": {
+      "react": ["../react18/node_modules/@types/react/index.d.ts"],
+      "react/*": ["../react18/node_modules/@types/react/*"]
+    }
+  }
+}

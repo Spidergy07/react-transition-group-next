@@ -52,7 +52,7 @@ describe('SwitchTransition', () => {
             return <span ref={nodeRef}>status: {status}</span>;
           }}
         </Transition>
-      </SwitchTransition>
+      </SwitchTransition>,
     );
 
     expect(nodeRef.current.textContent).toBe(`status: ${ENTERED}`);
@@ -68,7 +68,7 @@ describe('SwitchTransition', () => {
             return <span ref={firstNodeRef}>first status: {status}</span>;
           }}
         </Transition>
-      </SwitchTransition>
+      </SwitchTransition>,
     );
     rerender(
       <SwitchTransition>
@@ -77,7 +77,7 @@ describe('SwitchTransition', () => {
             return <span ref={secondNodeRef}>second status: {status}</span>;
           }}
         </Transition>
-      </SwitchTransition>
+      </SwitchTransition>,
     );
 
     expect(firstNodeRef.current.textContent).toBe('first status: exiting');
@@ -92,7 +92,7 @@ describe('SwitchTransition', () => {
           <Transition nodeRef={nodeRef} timeout={0} key="first">
             <span ref={nodeRef} />
           </Transition>
-        </SwitchTransition>
+        </SwitchTransition>,
       );
     }).not.toThrow();
   });
@@ -122,7 +122,7 @@ describe('SwitchTransition', () => {
 
   it('should switch between null and component', () => {
     const { container, setProps } = render(
-      <Parent on={true} rendered={false} />
+      <Parent on={true} rendered={false} />,
     );
 
     expect(container.textContent).toBe('');

@@ -1,7 +1,7 @@
 import { render as baseRender } from '@testing-library/react/pure';
 import React from 'react';
 
-export * from '@testing-library/react';
+export * from '@testing-library/react/pure';
 export function render(element, options) {
   const result = baseRender(element, options);
 
