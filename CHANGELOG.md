@@ -1,3 +1,7 @@
+# 4.5.1
+
+No code changes. Published from GitHub Actions with npm provenance.
+
 # 4.5.0 (react-transition-group-next)
 
 First release of the maintained fork. Based on react-transition-group 4.4.5.
